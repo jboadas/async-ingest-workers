@@ -149,3 +149,10 @@ instead of silently skipping the suite.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Agent-readable layer
+
+- [AGENTS.md](AGENTS.md) — commands, env vars, invariants.
+- [llms.txt](llms.txt) — compact index for agents.
+- [docs/api.md](docs/api.md) — exact request/response contract.
+- [docs/architecture.md](docs/architecture.md) — retry flow and limits.

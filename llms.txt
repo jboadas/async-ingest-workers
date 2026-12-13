@@ -1,0 +1,28 @@
+# async-ingest-workers
+
+> Idempotent document ingestion with FastAPI, PostgreSQL, RabbitMQ fixed-TTL retry queues and a DLQ. Reference implementation, not production.
+
+## Canonical docs
+
+- [README](https://github.com/jboadas/async-ingest-workers/blob/main/README.md)
+- [AGENTS.md](https://github.com/jboadas/async-ingest-workers/blob/main/AGENTS.md)
+- [API contract](https://github.com/jboadas/async-ingest-workers/blob/main/docs/api.md)
+- [Architecture](https://github.com/jboadas/async-ingest-workers/blob/main/docs/architecture.md)
+
+## Stack
+
+Python 3.11+, FastAPI, PostgreSQL (async SQLAlchemy), RabbitMQ (`aio-pika`),
+Docker Compose, pytest, Testcontainers, GitHub Actions.
+
+## Key invariants
+
+- `POST /documents` is idempotent on `idempotency_key`.
+- Retry topology: `ingest.jobs` → `ingest.retry.5s|15s|45s` → `ingest.jobs`; then `ingest.dlq`.
+- At-least-once delivery; the consumer is idempotent.
+- `INGEST_RABBITMQ_ENABLED=false` uses a null publisher (API-only mode).
+
+## Non-goals
+
+- No production operations, HA, exactly-once delivery or cloud deployment.
+- No authentication, multi-tenancy or UI.
+- No real broker or database required for unit tests.
