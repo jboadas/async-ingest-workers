@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import AsyncIterator, Iterator
 
@@ -21,7 +22,10 @@ from ingest_workers.publisher import NullPublisher
 
 
 def _docker_available() -> bool:
-    return shutil.which("docker") is not None
+    available = shutil.which("docker") is not None
+    if not available and os.environ.get("REQUIRE_DOCKER") == "1":
+        pytest.fail("Docker is required but is not available")
+    return available
 
 
 @pytest.fixture(scope="session")
