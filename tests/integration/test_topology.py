@@ -2,24 +2,15 @@ from __future__ import annotations
 
 import aio_pika
 import pytest
-from testcontainers.community.rabbitmq import RabbitMqContainer
 
 from ingest_workers.topology import Topology, declare_topology
 
 pytestmark = pytest.mark.integration
 
 
-def _amqp_url(container: RabbitMqContainer) -> str:
-    host = container.get_container_host_ip()
-    port = container.get_exposed_port(container.port)
-    return f"amqp://{container.username}:{container.password}@{host}:{port}/"
-
-
-async def test_retry_queues_have_fixed_ttl_and_dlx(
-    rabbitmq_container: RabbitMqContainer,
-) -> None:
+async def test_retry_queues_have_fixed_ttl_and_dlx(rabbitmq_url: str) -> None:
     topology = Topology(retry_delays=(5, 15, 45))
-    connection = await aio_pika.connect_robust(_amqp_url(rabbitmq_container))
+    connection = await aio_pika.connect_robust(rabbitmq_url)
     async with connection:
         channel = await connection.channel()
         handles = await declare_topology(channel, topology)
@@ -32,11 +23,9 @@ async def test_retry_queues_have_fixed_ttl_and_dlx(
             assert arguments["x-dead-letter-routing-key"] == "jobs"
 
 
-async def test_declaring_topology_twice_is_idempotent(
-    rabbitmq_container: RabbitMqContainer,
-) -> None:
+async def test_declaring_topology_twice_is_idempotent(rabbitmq_url: str) -> None:
     topology = Topology(retry_delays=(5, 15, 45))
-    connection = await aio_pika.connect_robust(_amqp_url(rabbitmq_container))
+    connection = await aio_pika.connect_robust(rabbitmq_url)
     async with connection:
         channel = await connection.channel()
         await declare_topology(channel, topology)

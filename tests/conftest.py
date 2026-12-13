@@ -44,6 +44,13 @@ def rabbitmq_container() -> Iterator[RabbitMqContainer]:
         yield container
 
 
+@pytest.fixture
+def rabbitmq_url(rabbitmq_container: RabbitMqContainer) -> str:
+    host = rabbitmq_container.get_container_host_ip()
+    port = rabbitmq_container.get_exposed_port(rabbitmq_container.port)
+    return f"amqp://{rabbitmq_container.username}:{rabbitmq_container.password}@{host}:{port}/"
+
+
 @pytest_asyncio.fixture
 async def engine(postgres_container: PostgresContainer) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(

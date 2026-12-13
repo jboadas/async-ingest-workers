@@ -96,6 +96,18 @@ intentionally avoided: a long-delay message at the head would block shorter
 delays behind it. The worker increments `x-retry-count` and publishes to the
 next queue.
 
+## Delivery semantics
+
+- Delivery is **at-least-once**, not exactly-once.
+- The worker is idempotent: a job already in `done` is acknowledged without
+  reprocessing and without creating a second document.
+- A failed attempt increments `jobs.attempts` before the error is handled.
+  After `INGEST_MAX_ATTEMPTS` (default `4`), the message goes to `ingest.dlq`
+  and the job is marked `failed`.
+- Malformed messages (invalid JSON or missing `job_id`) go straight to the
+  DLQ with `x-retry-count: 0`.
+- Messages for unknown job IDs are acknowledged and dropped.
+
 ## Tests
 
 ```bash
@@ -104,8 +116,21 @@ make test-integration  # requires Docker
 make lint
 ```
 
-Integration tests use Testcontainers and are skipped locally when Docker is not
-available. GitHub Actions runs them on `ubuntu-latest`.
+The integration suite uses Testcontainers and covers:
+
+- 20 concurrent `POST /documents` requests with one idempotency key create one
+  job and return one `job_id`.
+- Retry queues are declared with the expected TTL and DLX arguments.
+- A successful message stores the document digest exactly once.
+- Redelivering a completed job does not duplicate the document.
+- A processing failure lands in the first retry queue with `x-retry-count: 1`.
+- An exhausted job lands in `ingest.dlq` and is marked `failed`.
+- Malformed and unknown-job messages are acknowledged safely.
+
+Integration tests are skipped locally when Docker is not available. GitHub
+Actions sets `REQUIRE_DOCKER=1`, so a missing Docker daemon fails the job
+instead of silently skipping the suite.
+
 
 ## What this demonstrates
 
