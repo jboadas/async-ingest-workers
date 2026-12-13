@@ -93,8 +93,8 @@ concurrent requests with the same key and asserts one row and one `job_id`.
 
 Each retry queue has a fixed TTL. Per-message TTL in a single queue is
 intentionally avoided: a long-delay message at the head would block shorter
-delays behind it. The worker increments `x-retry-count` and publishes to the
-next queue.
+delays behind it. The worker sets `x-retry-count` to the current attempt count
+and publishes to the next queue.
 
 ## Delivery semantics
 
